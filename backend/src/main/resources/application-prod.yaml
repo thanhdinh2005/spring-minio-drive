@@ -41,3 +41,5 @@ storage:
   access-key: ${STORAGE_ACCESS_KEY}
   secret-key: ${STORAGE_SECRET_KEY}
   path-style-access: ${STORAGE_PATH_STYLE_ACCESS:true}
+
+

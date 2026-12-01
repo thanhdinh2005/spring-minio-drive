@@ -25,7 +25,6 @@ import {
   Routes,
   Route,
   useNavigate,
-  Navigate,
 } from "react-router-dom";
 
 import Premium from "./pages/Premium";
@@ -310,56 +309,34 @@ function Dashboard() {
   );
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const token = localStorage.getItem("accessToken");
 
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
 
-  return <>{children}</>;
-}
-
+// ROUTER
 // ROUTER
 function App() {
   return (
     <Routes>
+      {/* Trang chủ: truy cập trực tiếp, không cần đăng nhập */}
+      <Route path="/" element={<Dashboard />} />
+
+      {/* Trang Premium */}
+      <Route path="/premium" element={<Premium />} />
+
+      {/* Trang thanh toán: không chuyển về /login */}
+      <Route path="/payment" element={<Payment />} />
+
+      {/* Giữ lại các trang tài khoản để không phá chức năng cũ */}
       <Route path="/login" element={<Login />} />
-
       <Route path="/register" element={<Register />} />
-
       <Route path="/verify-email" element={<VerifyEmail />} />
 
       <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/premium"
-        element={
-          <ProtectedRoute>
-            <Premium />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/payment"
-        element={
-          <ProtectedRoute>
-            <Payment />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
         path="*"
-        element={<h1 style={{ padding: 40 }}>404 - Không tìm thấy trang</h1>}
+        element={
+          <h1 style={{ padding: 40 }}>
+            404 - Không tìm thấy trang
+          </h1>
+        }
       />
     </Routes>
   );
