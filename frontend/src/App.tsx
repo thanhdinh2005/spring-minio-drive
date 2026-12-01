@@ -323,36 +323,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
-
-      <Route path="/register" element={<Register />} />
-
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/premium"
-        element={
-          <ProtectedRoute>
-            <Premium />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/payment"
-        element={
-          <ProtectedRoute>
-            <Payment />
-          </ProtectedRoute>
-        }
-      />
+      	<Route path="/" element={<Dashboard />} />
+	<Route path="/premium" element={<Premium />} />
+	<Route path="/payment" element={<Payment />} />
 
       <Route
         path="*"
