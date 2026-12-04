@@ -10,6 +10,7 @@ import {
   User,
 } from "lucide-react";
 import { register, resendVerification } from "../services/auth";
+import { getAuthErrorMessage } from "../services/auth";
 import "./Auth.css";
 
 function Register() {
@@ -35,7 +36,8 @@ function Register() {
       return;
     }
 
-    if (email.length < 5 || email.length > 40) {
+    const normalizedEmail = email.trim();
+    if (normalizedEmail.length < 5 || normalizedEmail.length > 40 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError("Email phải có từ 5 đến 40 ký tự.");
       return;
     }
@@ -48,19 +50,15 @@ function Register() {
     try {
       setLoading(true);
 
-      await register({
+      const result = await register({
         displayName: displayName.trim(),
-        email: email.trim(),
+        email: normalizedEmail,
         password,
       });
 
-      setRegisteredEmail(email.trim());
+      setRegisteredEmail(result.email);
     } catch (err: any) {
-      const message =
-        err.response?.data?.message ||
-        "Đăng ký thất bại. Email có thể đã được sử dụng.";
-
-      setError(message);
+      setError(getAuthErrorMessage(err, "register"));
     } finally {
       setLoading(false);
     }
@@ -71,9 +69,9 @@ function Register() {
     setResending(true);
     try {
       await resendVerification(registeredEmail);
-      setResendInfo("Đã gửi lại email xác thực. Kiểm tra hộp thư (và spam).");
-    } catch {
-      setResendInfo("Không gửi được email. Vui lòng thử lại sau.");
+      setResendInfo("Yêu cầu đã được tiếp nhận. Nếu email cần xác minh, hãy kiểm tra hộp thư và thư rác.");
+    } catch (error) {
+      setResendInfo(getAuthErrorMessage(error, "resend"));
     } finally {
       setResending(false);
     }

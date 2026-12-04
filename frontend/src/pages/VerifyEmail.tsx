@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Cloud, Loader2, XCircle } from "lucide-react";
-import { verifyEmail } from "../services/auth";
+import { getAuthErrorMessage, verifyEmail } from "../services/auth";
 import "./Auth.css";
 
 function VerifyEmail() {
@@ -31,12 +31,9 @@ function VerifyEmail() {
         setStatus("success");
         setMessage("Email đã được xác thực! Bạn có thể đăng nhập ngay.");
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         setStatus("error");
-        setMessage(
-          err.response?.data?.message ||
-            "Xác thực thất bại. Link có thể đã hết hạn."
-        );
+        setMessage(getAuthErrorMessage(err, "verify"));
       });
   }, [searchParams]);
 

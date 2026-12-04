@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Cloud, Eye, EyeOff, Lock, Mail } from "lucide-react";
-import {
-  googleLogin,
-  login,
-  resendVerification,
-} from "../services/auth";
+import { googleLogin, login, resendVerification, getAuthErrorMessage } from "../services/auth";
 import { signInWithGoogle } from "../services/firebase";
+import { signOutGoogle } from "../services/firebase";
+import { useSession } from "../services/SessionContext";
 import "./Auth.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { establishSession, status } = useSession();
+  const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+  const destination = from?.pathname?.startsWith("/") && !from.pathname.startsWith("//") && from.pathname !== "/login" ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/drive";
+
+  useEffect(() => { if (status === "authenticated") navigate(destination, { replace: true }); }, [status, destination, navigate]);
 
   const [email, setEmail] = useState(
     (location.state as { email?: string } | null)?.email ?? ""
@@ -22,6 +25,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [resendInfo, setResendInfo] = useState("");
+  const [resending, setResending] = useState(false);
 
   const handleGoogleLogin = async () => {
     setError("");
@@ -31,16 +35,17 @@ function Login() {
       const idToken = await signInWithGoogle();
       const result = await googleLogin(idToken);
 
-      localStorage.setItem("accessToken", result.accessToken);
-      navigate("/", { replace: true });
+      await establishSession(result.accessToken);
+      navigate(destination, { replace: true });
     } catch (err: any) {
+      void signOutGoogle().catch(() => undefined);
       // Firebase popup errors có dạng auth/popup-closed-by-user, auth/cancelled-popup...
-      if (typeof err?.code === "string" && err.code.startsWith("auth/")) {
+      if (err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request") {
+        setError("Bạn đã đóng cửa sổ đăng nhập Google.");
+      } else if (typeof err?.code === "string" && err.code.startsWith("auth/")) {
         setError("Đăng nhập Google bị hủy hoặc thất bại. Vui lòng thử lại.");
       } else {
-        setError(
-          err.response?.data?.message || "Đăng nhập Google thất bại."
-        );
+      setError(getAuthErrorMessage(err, "google"));
       }
     } finally {
       setLoading(false);
@@ -49,12 +54,13 @@ function Login() {
 
   const handleResendVerification = async () => {
     setResendInfo("");
+    setResending(true);
     try {
       await resendVerification(email);
-      setResendInfo("Đã gửi lại email xác thực. Kiểm tra hộp thư (và spam).");
+      setResendInfo("Yêu cầu đã được tiếp nhận. Nếu email cần xác minh, hãy kiểm tra hộp thư và thư rác.");
     } catch {
-      setResendInfo("Không gửi được email. Vui lòng thử lại sau.");
-    }
+      setResendInfo(getAuthErrorMessage(new Error("resend failed"), "resend"));
+    } finally { setResending(false); }
   };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -63,7 +69,8 @@ function Login() {
     setEmailNotVerified(false);
     setResendInfo("");
 
-    if (email.length < 5 || email.length > 40) {
+    const normalizedEmail = email.trim();
+    if (normalizedEmail.length < 5 || normalizedEmail.length > 40 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError("Email phải có từ 5 đến 40 ký tự.");
       return;
     }
@@ -77,22 +84,15 @@ function Login() {
       setLoading(true);
 
       const result = await login({
-        email,
+        email: normalizedEmail,
         password,
       });
 
-      localStorage.setItem("accessToken", result.accessToken);
-
-      navigate("/", { replace: true });
+      await establishSession(result.accessToken);
+      navigate(destination, { replace: true });
     } catch (err: any) {
-      const message =
-        err.response?.data?.message ||
-        "Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu.";
-
-      setError(message);
-      setEmailNotVerified(
-        err.response?.data?.code === "ERR_USER_008"
-      );
+      setError(getAuthErrorMessage(err, "login"));
+      setEmailNotVerified(err.response?.data?.code === "ERR_USER_008");
     } finally {
       setLoading(false);
     }
@@ -171,6 +171,7 @@ function Login() {
               type="button"
               className="auth-resend"
               onClick={handleResendVerification}
+              disabled={resending}
             >
               Gửi lại email xác thực
             </button>

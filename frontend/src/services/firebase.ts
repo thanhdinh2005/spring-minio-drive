@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signOut,
   type Auth,
 } from "firebase/auth";
 
@@ -39,4 +40,8 @@ export const signInWithGoogle = async (): Promise<string> => {
   provider.setCustomParameters({ prompt: "select_account" });
   const result = await signInWithPopup(getFirebaseAuth(), provider);
   return result.user.getIdToken();
+};
+
+export const signOutGoogle = async (): Promise<void> => {
+  if (auth) await signOut(auth);
 };
