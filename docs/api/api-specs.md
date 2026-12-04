@@ -463,6 +463,8 @@ Quy ước chung: `pageNo`/`number` bắt đầu từ `0`; `pageSize` mặc đ�
 | 38 | GET | `/public/folders/{token}` | Public | — | Nội dung folder qua public link |
 | 39 | GET | `/public/folders/{token}/folders/{folderId}` | Public | — | Duyệt folder con qua public link |
 | 40 | GET | `/public/folders/{token}/documents/{documentId}/download-url` | Public | — | Presigned URL qua public link |
+| 41 | POST | `http://localhost:8081/api/auth/login` |  Public | — | Đăng nhập, lấy JWT (URL đầy đủ trỏ tới port 8081 và context path /api) |
+| 42 | POST | `http://localhost:8081/api/payments/create` | Bearer | User | Tạo thanh toán (dùng Access Token ở Bearer Token) |
 
 ## 8. Chi tiết endpoint
 
